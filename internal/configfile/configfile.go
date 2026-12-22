@@ -137,6 +137,12 @@ func (s *stringOrSlice) UnmarshalYAML(value *yaml.Node) error {
 // falls back to inserting the bare reference, trusting whatever the
 // destination platform already does with it (e.g. GitHub's own autolink
 // references, or a GitLab/Jira integration).
+//
+// A URL can instead contain a "{ticket}" and/or "{number}" placeholder
+// (filled in by utils.PrependTicketLink/buildTicketURL) for a tracker whose
+// URL structure doesn't repeat the ticket's letter prefix, e.g. a Forgejo
+// issue tracker at ".../issues/{number}" rather than Jira's ".../browse" +
+// "PROJ-123".
 type ticketURLsConfig struct {
 	Default   string `yaml:"default,omitempty"`
 	Overrides struct {
