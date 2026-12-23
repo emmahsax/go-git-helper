@@ -355,6 +355,19 @@ ticket_urls:
 
 `default` on its own is enough if you only use one tracker; the `overrides` are only needed if different repos or ticket prefixes point at different trackers. With no `ticket_urls` configured at all, the bare-reference behavior above is unaffected -- `ticket_urls` only upgrades the reference into an explicit link, it never changes whether the reference itself gets offered.
 
+If your tracker's URL doesn't repeat the ticket's letter prefix -- e.g. a GitHub issue tracker at `.../issues/123` rather than Jira's `.../browse/PROJ-123` -- any URL (`default` or an override) can use `{ticket}` and/or `{number}` placeholders instead of relying on the ID being appended to the end:
+
+```yaml
+ticket_urls:
+  default: https://company.atlassian.net/browse # becomes .../browse/PROJ-123
+  overrides:
+    prefixes:
+      OPS: https://git.company.com/org/ops/issues/{number} # becomes .../issues/123, not .../issues/OPS-123
+      PLAT: https://company.atlassian.net/browse/{ticket} # becomes .../browse/PLAT-123
+```
+
+`{ticket}` expands to the full match (e.g. `PROJ-123`), and `{number}` to just its digits (e.g. `123`). A URL with neither placeholder falls back to the original append-to-the-end behavior.
+
 Either override can also be a list instead of a single URL, for a prefix or repo that's genuinely ambiguous -- the same prefix used by more than one tracker (e.g. `OPS` meaning both Jira and Linear, as above). When a ticket reference resolves to more than one candidate URL, in `--interactive` mode (the default) you'll be asked which one to use; with `--interactive=false` it uses whichever is listed first.
 
 Then, it'll ask about code request templates. For GitHub, it'll ask the user to apply any pull request templates found at `.github/pull_request_template.md`, `./pull_request_template.md`, or `.github/PULL_REQUEST_TEMPLATE/*.md`. Applying any template is optional, and a user can make an empty pull request if they desire. For GitLab, it'll ask the user to apply any merge request templates found at any `.gitlab/merge_request_template.md`, `./merge_request_template.md`, or `.gitlab/merge_request_templates/*.md`. Applying any template is optional, and from the command's standpoint, a user can make an empty merge request if they desire (although GitLab may still add a merge request template if the project itself requires one). For Forgejo, it'll ask the user to apply the single pull request template Forgejo itself recognizes, if one exists, at `.forgejo/pull_request_template.md`, `.gitea/pull_request_template.md`, `.github/pull_request_template.md`, or `docs/pull_request_template.md` (`.md`, `.yaml`, and `.yml` are all recognized; unlike GitHub, Forgejo supports at most one template per repo, and does not look in the repo root). When searching for templates, the code ignores cases, so the file could be named with all capital letters or all lowercase letters.

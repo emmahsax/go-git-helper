@@ -101,6 +101,30 @@ func Test_TicketPrefix(t *testing.T) {
 	}
 }
 
+func Test_TicketNumber(t *testing.T) {
+	if got := TicketNumber("proj-123"); got != "123" {
+		t.Errorf("expected %q, got %q", "123", got)
+	}
+}
+
+func Test_PrependTicketLink_NumberPlaceholder(t *testing.T) {
+	got := PrependTicketLink("", "proj-123 something", "pull request", []string{"https://example.com/issues/{number}"}, false)
+
+	want := "### [proj-123](https://example.com/issues/123)\n\n"
+	if got != want {
+		t.Errorf("expected %q, got %q", want, got)
+	}
+}
+
+func Test_PrependTicketLink_TicketPlaceholder(t *testing.T) {
+	got := PrependTicketLink("", "proj-123 something", "pull request", []string{"https://example.com/{ticket}/view"}, false)
+
+	want := "### [proj-123](https://example.com/proj-123/view)\n\n"
+	if got != want {
+		t.Errorf("expected %q, got %q", want, got)
+	}
+}
+
 func Test_PrependTicketLink_NoMatch(t *testing.T) {
 	got := PrependTicketLink("existing body", "no ticket reference here", "pull request", []string{"https://example.com/browse"}, true)
 

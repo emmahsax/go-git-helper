@@ -60,6 +60,35 @@ func TicketPrefix(match string) string {
 	return strings.SplitN(match, "-", 2)[0]
 }
 
+// TicketNumber returns match's digits-only suffix (e.g. "123" from
+// "proj-123"). match must be non-empty, as returned by FindTicketMatch.
+func TicketNumber(match string) string {
+	return strings.SplitN(match, "-", 2)[1]
+}
+
+// Ticket URL placeholders a configured base URL can use in place of the
+// append-match-to-the-end default, for trackers whose URL structure doesn't
+// repeat the ticket's letter prefix (e.g. a Forgejo/Gitea issue tracker at
+// ".../issues/123" rather than Jira's ".../browse/PROJ-123").
+const (
+	ticketPlaceholderTicket = "{ticket}" // full match, e.g. "PROJ-123"
+	ticketPlaceholderNumber = "{number}" // digits only, e.g. "123"
+)
+
+// buildTicketURL fills in baseURL's {ticket}/{number} placeholders with
+// match's parts, if baseURL has either. Otherwise falls back to the
+// default behavior of appending the full match to baseURL (trailing "/"
+// optional), e.g. "https://company.atlassian.net/browse" + "PROJ-123".
+func buildTicketURL(baseURL, match string) string {
+	if strings.Contains(baseURL, ticketPlaceholderTicket) || strings.Contains(baseURL, ticketPlaceholderNumber) {
+		url := strings.ReplaceAll(baseURL, ticketPlaceholderTicket, match)
+		url = strings.ReplaceAll(url, ticketPlaceholderNumber, TicketNumber(match))
+		return url
+	}
+
+	return strings.TrimSuffix(baseURL, "/") + "/" + match
+}
+
 // PrependTicketLink optionally prepends a "### [PROJ-123]" header to body,
 // naming the first ticket reference found in title (see FindTicketMatch).
 // kind names what's being created for the confirmation prompt (e.g. "pull
@@ -78,6 +107,12 @@ func TicketPrefix(match string) string {
 // at a URL -- a configured candidate only upgrades that bare reference
 // into an explicit link, it never gates whether the reference appears at
 // all.
+//
+// Each candidate is normally just a base URL that match gets appended to
+// (see buildTicketURL), but can instead contain a "{ticket}" and/or
+// "{number}" placeholder for trackers that don't want the letter prefix in
+// the URL (e.g. a Forgejo issue tracker at ".../issues/{number}" rather
+// than Jira's ".../browse" + "PROJ-123").
 //
 // Interactively, asks before including it; non-interactively, always
 // includes it when title has a reference. Returns body unchanged if title
@@ -104,7 +139,7 @@ func PrependTicketLink(body, title, kind string, baseURLCandidates []string, int
 		return "### [" + match + "]\n\n" + body
 	}
 
-	url := strings.TrimSuffix(baseURL, "/") + "/" + match
+	url := buildTicketURL(baseURL, match)
 	return "### [" + match + "](" + url + ")\n\n" + body
 }
 
